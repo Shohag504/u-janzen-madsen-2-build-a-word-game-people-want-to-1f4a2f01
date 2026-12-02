@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordBlend — the portmanteau game</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: linear-gradient(160deg, #5b2a86 0%, #c94b7c 48%, #f2994a 100%);
+    color: #2b2140;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .hidden { display: none !important; }
+  .card {
+    background: #fff8ef;
+    border-radius: 24px;
+    box-shadow: 0 18px 50px rgba(30, 10, 50, 0.45);
+    max-width: 640px;
+    width: 100%;
+    padding: 28px 30px;
+    text-align: center;
+  }
+  h1 { font-size: 46px; margin: 0 0 4px; letter-spacing: 1px; color: #5b2a86; }
+  h1 .blend { color: #e2543e; }
+  .tagline { font-size: 17px; color: #7a5a94; margin: 0 0 18px; }
+  h2 { font-size: 26px; margin: 0 0 10px; color: #5b2a86; }
+  p { font-size: 16px; line-height: 1.5; margin: 8px 0; }
+  .btn {
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    border: none;
+    border-radius: 999px;
+    padding: 13px 26px;
+    cursor: pointer;
+    margin: 6px 4px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: #e2543e; color: #fff; box-shadow: 0 6px 0 #a83a2a; }
+  .btn-primary:hover { box-shadow: 0 8px 0 #a83a2a; }
+  .btn-soft { background: #efe6f7; color: #5b2a86; box-shadow: 0 4px 0 #cbb8e0; }
+  .btn-small { font-size: 15px; padding: 9px 18px; }
+  .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .how {
+    text-align: left;
+    background: #f3eafd;
+    border: 2px dashed #b79ad6;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .how b { color: #5b2a86; }
+  .how .twist { background: #ffe9a8; border-radius: 8px; padding: 2px 8px; }
+  .best-line { color: #7a5a94; font-size: 15px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .score-box { font-size: 19px; font-weight: bold; color: #5b2a86; }
+  .score-box span { color: #e2543e; }
+  .streak-box { font-size: 16px; font-weight: bold; color: #b7791f; }
+  .streak-box.hot { color: #e2543e; }
+  .dots { margin: 4px 0 12px; }
+  .dot {
+    display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+    background: #ddd0ec; margin: 0 3px;
+  }
+  .dot.current { background: #e2543e; transform: scale(1.25); }
+  .dot.done { background: #7bc96f; }
+  .timer { margin: 6px 0 14px; }
+  .timer-bar { height: 12px; background: #e7dcf3; border-radius: 999px; overflow: hidden; }
+  .timer-fill { height: 100%; width: 100%; background: #7bc96f; border-radius: 999px; transition: width 0.1s linear; }
+  .timer-fill.low { background: #e2543e; }
+  .timer-text { font-size: 14px; color: #7a5a94; margin-top: 3px; display: block; }
+  .round-label { font-size: 15px; color: #7a5a94; margin: 0 0 2px; }
+  .blend-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 6px; flex-wrap: wrap; }
+  .word-card {
+    background: #5b2a86; color: #fff; font-size: 26px; font-weight: bold;
+    border-radius: 14px; padding: 14px 20px; box-shadow: 0 5px 0 #3c1c5c;
+    min-width: 110px;
+  }
+  .word-card.b { background: #e2543e; box-shadow: 0 5px 0 #a83a2a; }
+  .op { font-size: 30px; font-weight: bold; color: #5b2a86; }
+  .clue { font-style: italic; color: #7a5a94; font-size: 16px; margin: 4px 0 10px; }
+  .tier {
+    display: inline-block; font-size: 13px; font-weight: bold; color: #fff;
+    border-radius: 999px; padding: 3px 12px; margin-bottom: 8px;
+  }
+  .tier-1 { background: #7bc96f; }
+  .tier-2 { background: #f2994a; }
+  .tier-3 { background: #e2543e; }
+  .tiles { display: flex; justify-content: center; gap: 6px; margin: 12px 0 4px; min-height: 52px; flex-wrap: wrap; }
+  .tile {
+    width: 42px; height: 50px; line-height: 50px; font-size: 26px; font-weight: bold;
+    background: #fff; border: 2px solid #cbb8e0; border-bottom-width: 4px; border-radius: 10px;
+    color: #2b2140;
+  }
+  .tile.filled { border-color: #5b2a86; background: #f3eafd; }
+  .tile.revealed { border-color: #f2994a; background: #ffefc2; color: #b7791f; }
+  .tiles.shake { animation: shake 0.3s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    75% { transform: translateX(7px); }
+  }
+  .length-note { font-size: 13px; color: #7a5a94; margin: 0 0 8px; }
+  #answer {
+    font-family: inherit; font-size: 20px; text-align: center;
+    width: 100%; max-width: 340px; padding: 11px 14px;
+    border: 2px solid #cbb8e0; border-radius: 12px; background: #fff; color: #2b2140;
+    outline: none;
+  }
+  #answer:focus { border-color: #5b2a86; box-shadow: 0 0 0 3px #e6d9f5; }
+  .feedback { min-height: 26px; font-size: 16px; font-weight: bold; margin: 10px 0 4px; }
+  .feedback.good { color: #3d8b40; }
+  .feedback.bad { color: #e2543e; }
+  .feedback.nudge { color: #b7791f; }
+  .fact { min-height: 22px; font-size: 14px; font-style: italic; color: #7a5a94; margin: 2px 0 4px; }
+  .fact.shown { background: #fff3c4; border-radius: 8px; padding: 6px 10px; }
+  .controls { margin-top: 6px; }
+  .final-score { font-size: 58px; font-weight: bold; color: #e2543e; margin: 6px 0; line-height: 1; }
+  .final-stats { font-size: 18px; color: #5b2a86; font-weight: bold; }
+  .new-best {
+    display: inline-block; background: #ffe9a8; color: #8a6d00; font-weight: bold;
+    border-radius: 999px; padding: 5px 16px; margin: 8px 0; font-size: 15px;
+  }
+  .missed-box { text-align: left; margin: 14px auto 4px; max-width: 420px; }
+  .missed-box h3 { margin: 0 0 6px; font-size: 16px; color: #5b2a86; }
+  .missed-box ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; }
+  .missed-pair { color: #7a5a94; }
+  .footer-note { font-size: 13px; color: #a08bb5; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ============ TITLE ============ -->
+  <div id="screen-title">
+    <h1>WORD<span class="blend">BLEND</span></h1>
+    <p class="tagline">Two words go in. One blended word comes out. Can you blend them all?</p>
+    <button id="start-btn" class="btn btn-primary">Start blending</button>
+    <button id="how-btn" class="btn btn-soft">How to play</button>
+    <div id="how-panel" class="how">
+      <b>The twist:</b> every answer is a <span class="twist">portmanteau</span> — two words
+      squashed into one, like <b>smoke + fog = SMOG</b> or <b>breakfast + lunch = BRUNCH</b>.
+      Some blends are famous, some are sneaky, one even mashes <b>three</b> words together.
+      <br><br>
+      <b>Rules:</b> 10 rounds, 20 seconds each. Type the blended word and press Enter.
+      A correct blend scores 100 points, plus up to 100 speed bonus, plus a streak bonus.
+      A hint reveals one letter but costs 25 points. Skip scores nothing and resets your streak.
+      <br><br>
+      <b>Controls:</b> keyboard to type, Enter to submit, or click Hint / Skip / Blend it!
+    </div>
+    <p id="best-line-title" class="best-line"></p>
+    <p class="footer-note">100% offline — no account, no network, just you and the words.</p>
+  </div>
+
+  <!-- ============ PLAY ============ -->
+  <div id="screen-play" class="hidden">
+    <div class="topbar">
+      <div class="score-box">Score: <span id="score">0</span></div>
+      <div id="streak" class="streak-box">No streak yet</div>
+    </div>
+    <div id="dots" class="dots"></div>
+    <div class="timer">
+      <div class="timer-bar"><div id="timer-fill" class="timer-fill"></div></div>
+      <span id="timer-text" class="timer-text">20s</span>
+    </div>
+    <p id="round-label" class="round-label">Round 1 of 10</p>
+    <span id="tier" class="tier tier-1">Easy</span>
+    <div class="blend-row">
+      <div id="word-a" class="word-card">smoke</div>
+      <div class="op">+</div>
+      <div id="word-b" class="word-card b">fog</div>
+      <div class="op">=</div>
+      <div class="op">?</div>
+    </div>
+    <p id="clue" class="clue">&ldquo;City air you can chew&rdquo;</p>
+    <div id="tiles" class="tiles"></div>
+    <p id="length-note" class="length-note"></p>
+    <input id="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+      placeholder="Type your blend here" maxlength="20" aria-label="Your blended word">
+    <div id="feedback" class="feedback"></div>
+    <p id="fact" class="fact"></p>
+    <div class="controls">
+      <button id="submit-btn" class="btn btn-primary btn-small">Blend it!</button>
+      <button id="hint-btn" class="btn btn-soft btn-small">Hint (&minus;25)</button>
+      <button id="skip-btn" class="btn btn-soft btn-small">Skip</button>
+      <button id="mute-btn" class="btn btn-soft btn-small">Sound: on</button>
+    </div>
+  </div>
+
+  <!-- ============ END ============ -->
+  <div id="screen-end" class="hidden">
+    <h2>Blending complete!</h2>
+    <p id="final-message" class="final-stats"></p>
+    <div id="final-score" class="final-score">0</div>
+    <p id="final-correct" class="final-stats"></p>
+    <p id="final-streak" class="final-stats"></p>
+    <div id="new-best" class="new-best hidden">New best score!</div>
+    <p id="best-line" class="best-line"></p>
+    <div class="missed-box">
+      <h3>Blends you missed:</h3>
+      <ul id="missed-list"></ul>
+    </div>
+    <button id="again-btn" class="btn btn-primary">Play again</button>
+    <p class="footer-note">WordBlend — two words in, one word out.</p>
+  </div>
+
+</div>
+<script src="words.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
